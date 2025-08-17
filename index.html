@@ -1,0 +1,360 @@
+<!doctype html><html lang="ar" dir="rtl"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>تحدّيات برمجية — متعدد اللغات</title>
+<meta name="description" content="مولّد تحديات برمجية باللغات: JavaScript, HTML, C++, Python, C#, Ruby, Visual Basic — مع فلترة صعوبة، بحث، مفضّلة، وتحدّي اليوم.">
+<style>
+:root{--bg:#0b1220;--card:#0e1626;--mut:#9fb3c8;--bor:#1e2b46;--acc:#06b6d4;--txt:#eaf2ff}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.7 system-ui,Segoe UI,Arial}
+header{position:sticky;top:0;z-index:5;background:color-mix(in sRGB,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--bor)}
+.wrap{max-width:1100px;margin:0 auto;padding:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.brand{font-weight:800;display:flex;gap:8px;align-items:center}
+.pill{background:#0e1a2d;border:1px solid var(--bor);border-radius:999px;padding:6px 10px;color:#bfe7ff}
+input,button{border-radius:10px;border:1px solid var(--bor);background:#0c1a2e;color:#dff5ff;padding:8px 10px}
+button{cursor:pointer} button:hover{filter:brightness(1.07)}
+main{padding:14px}
+.grid{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:980px){.grid{grid-template-columns:280px 1fr}}
+.card{background:var(--card);border:1px solid var(--bor);border-radius:16px;padding:12px}
+.langs{display:flex;flex-wrap:wrap;gap:8px}
+.lang{border:1px solid var(--bor);background:#0b1628;padding:8px 12px;border-radius:999px;cursor:pointer}
+.lang.active{background:color-mix(in sRGB,var(--acc) 20%,#0b1628);box-shadow:0 0 0 1px #0b2b38 inset}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.tag{border:1px solid var(--bor);padding:6px 10px;border-radius:999px;cursor:pointer;color:#bfe7ff}
+.tag.active{background:#0f2136}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.list{display:grid;grid-template-columns:1fr;gap:10px}
+.item{background:#0b1422;border:1px solid var(--bor);border-radius:12px;padding:10px}
+.item .head{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.item .title{font-weight:700;color:#aeeaff}
+.item .meta{display:flex;gap:8px;flex-wrap:wrap}
+.kbd{background:#0f1c30;border:1px solid #20324b;border-radius:6px;padding:3px 8px;font-size:12px;color:#b9d7f2}
+.muted{color:var(--mut)}
+hr.sep{border:none;border-top:1px solid var(--bor);margin:8px 0}
+.empty{color:#9fb3c8;text-align:center;padding:12px}
+.progress{display:flex;gap:8px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap row" style="justify-content:space-between">
+    <div class="brand">🏆 موقع التحدّيات البرمجية</div>
+    <div class="row">
+      <span class="pill">يحفظ تقدّمك محليًا</span>
+      <span class="pill">مناسب للموبايل</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap grid">
+  <!-- الشريط الجانبي -->
+  <aside class="card">
+    <h3 style="margin:6px 0">اللغات</h3>
+    <div id="langs" class="langs"></div>
+
+    <h3 style="margin:12px 0 6px">الصعوبة</h3>
+    <div id="filters" class="filters"></div>
+
+    <h3 style="margin:12px 0 6px">بحث</h3>
+    <input id="q" placeholder="ابحث بعنوان/وصف/وسم…">
+
+    <div class="tools">
+      <button id="rand">🎲 عشوائي</button>
+      <button id="daily">📅 تحدّي اليوم</button>
+      <button id="showFav">⭐ المفضلة</button>
+      <button id="showDone">✅ المنجَز</button>
+      <button id="showAll">الكل</button>
+    </div>
+
+    <hr class="sep">
+    <div class="progress">
+      <span class="pill" id="statAll">— إجمالي</span>
+      <span class="pill" id="statDone">— منجَز</span>
+      <span class="pill" id="statFav">— مفضلة</span>
+    </div>
+  </aside>
+
+  <!-- قائمة التحديات -->
+  <section class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px">
+      <div class="muted">⭐ للمفضلة — ✅ لإنهاء — 📋 لنسخ نص التحدّي — 🔗 لمشاركة كرابط مباشر</div>
+      <div class="pill" id="scopeLabel">—</div>
+    </div>
+    <div id="list" class="list"></div>
+  </section>
+</main>
+
+<script>
+/* ========= اللغات ========= */
+const LANGS = [
+  {id:'js',  name:'JavaScript'},
+  {id:'html',name:'HTML'},
+  {id:'cpp', name:'C++'},
+  {id:'py',  name:'Python'},
+  {id:'cs',  name:'C#'},
+  {id:'rb',  name:'Ruby'},
+  {id:'vb',  name:'Visual Basic'}
+];
+
+const DIFS = ['سهل','متوسط','صعب'];
+
+/* ========= التحديات =========
+كل عنصر: [العنوان, الوصف, الصعوبة, وسوم] */
+const CHALLENGES = {
+  js: [
+    ['ساعة رقمية', 'ابنِ ساعة رقمية تستخدم setInterval وتحدّث الوقت كل ثانية. أضف تنسيق 12/24.', 'سهل', ['DOM','time']],
+    ['حجر-ورقة-مقص', 'لعبة ضد الكمبيوتر مع عدّاد نقاط يُحفظ في localStorage.', 'سهل', ['game','storage']],
+    ['To‑Do محلي', 'قائمة مهام إضافة/حذف/إنهاء وحفظ في localStorage + فلترة.', 'متوسط', ['todo','storage']],
+    ['Fetch بطاقات', 'اجلب API عام واعرض بطاقات مع بحث فوري.', 'متوسط', ['fetch','search']],
+    ['محوّل ثيم', 'بدّل داكن/فاتح واحفظ الاختيار باستخدام CSS variables.', 'سهل', ['theme','css']],
+    ['Canvas نجوم', 'خلفية نجوم متحركة على canvas بسرعات عشوائية.', 'متوسط', ['canvas','animation']],
+    ['Debounce/Throttle', 'اكتب الدالتين وبيّن الفرق في سكرول/إدخال.', 'صعب', ['patterns','perf']],
+    ['مفسّر تعبيرات', 'حساب (2+3*5) مع أسبقية العمليات.', 'صعب', ['parser','algorithms']]
+  ],
+  html: [
+    ['سيرة ذاتية', 'صفحة CV مرنة بعناصر دلالية header/main/section/footer.', 'سهل', ['semantic','responsive']],
+    ['Landing Page', 'Hero + مميزات + شهادات + تذييل مع شبكة مرنة.', 'متوسط', ['layout','ui']],
+    ['نموذج + تحقق', 'Form تسجيل مع تحقق HTML5 وإرشادات وصول.', 'متوسط', ['forms','a11y']],
+    ['معرض Grid', 'معرض صور CSS Grid وتأثير hover.', 'سهل', ['grid','gallery']],
+    ['جدول متجاوب', 'جدول يتحول لكروت على الموبايل بـ CSS فقط.', 'متوسط', ['responsive','css']],
+    ['تنقّل متاح', 'قائمة مع Skip to content ودعم لوحة المفاتيح.', 'متوسط', ['a11y','nav']],
+    ['مقال منسق', 'Article مع figure/figcaption واقتباس منسّق.', 'سهل', ['typography']]
+  ],
+  cpp: [
+    ['لعبة التخمين', 'ولّد رقمًا 1..100 واجعل المستخدم يخمّن مع توجيه أعلى/أقل.', 'سهل', ['io','rand']],
+    ['Fibonacci', 'قارن تنفيذ تكراري/عودي واحسب الزمن لكلاهما.', 'متوسط', ['algo','perf']],
+    ['قراءة ملف', 'اقرأ ملف نصي واحسب كلمات/سطور/أحرف (UTF‑8).', 'متوسط', ['fs','string']],
+    ['Dijkstra', 'أقصر مسار باستخدام priority_queue.', 'صعب', ['graphs','algo']],
+    ['Stack بـ vector', 'طبّق stack باستخدام std::vector واختبره.', 'متوسط', ['ds']],
+    ['Matrix ضرب', 'تنفيذ ضرب مصفوفتين مع التحقق من الأبعاد.', 'متوسط', ['math']],
+    ['Parser بسيط', 'حلّل +‑*/ بأولوية العمليات (Shunting‑Yard).', 'صعب', ['parser']]
+  ],
+  py: [
+    ['To‑Do CLI', 'تطبيق سطر أوامر يحفظ المهام في JSON مع أوامر add/list/done.', 'سهل', ['cli','json']],
+    ['تحليل CSV', 'اقرأ CSV واحسب متوسط/أدنى/أعلى وصدّر تقرير.', 'متوسط', ['csv','stats']],
+    ['Hangman', 'لعبة الرجل المشنوق في الطرفية بكلمات عشوائية.', 'سهل', ['game']],
+    ['BFS متاهة', 'حل متاهة بمصفوفة باستخدام BFS مع طباعة المسار.', 'متوسط', ['graphs','algo']],
+    ['Flask API', 'REST صغير لمذكرات (CRUD) مع توثيق مبسط.', 'متوسط', ['web','api']],
+    ['معالجة صور', 'حوّل صور لتدرج رمادي + Watermark (Pillow).', 'صعب', ['image']],
+    ['Web Scraper', 'اسحب عناوين من موقع أخباري مع احترام robots.txt.', 'صعب', ['http','bs4']]
+  ],
+  cs: [
+    ['Console CRUD', 'إدارة قائمة طلاب (إضافة/حذف/تحديث/بحث) في Console.', 'سهل', ['console','collections']],
+    ['Stopwatch', 'تايمر إيقاف مع لفّات (laps) وحفظ بسيط.', 'سهل', ['time']],
+    ['LINQ كلمات', 'اقرأ نصًا واعرض أكثر الكلمات تكرارًا بـ LINQ.', 'متوسط', ['linq']],
+    ['JSON Serialize', 'تحويل كائنات إلى JSON والعكس (System.Text.Json).', 'متوسط', ['json']],
+    ['Minimal API', 'نقطة ASP.NET Minimal API ل CRUD بسيط.', 'متوسط', ['web','api']],
+    ['FileSystemWatcher', 'راقب مجلدًا واطبع أحداث الإنشاء/التعديل/الحذف.', 'متوسط', ['io']],
+    ['xUnit اختبارات', 'اختبارات وحدات حسابية بسيطة مع تقارير.', 'صعب', ['tests']]
+  ],
+  rb: [
+    ['Enumerable', 'استخدم map/select/reduce لتقرير عن منتجات.', 'سهل', ['fp']],
+    ['Sinatra API', 'خدمة Sinatra تعيد JSON لقائمة مهام.', 'متوسط', ['web']],
+    ['Nokogiri', 'اسحب عناوين وروابط من صفحة ويب.', 'متوسط', ['scrape']],
+    ['Gem Skeleton', 'أنشئ هيكل Gem باسمك مع أمر CLI.', 'متوسط', ['packaging']],
+    ['Sudoku Solver', 'حل سودوكو بالرجوع للخلف Backtracking.', 'صعب', ['algo']],
+    ['RSpec', 'اختبارات RSpec لوحدات نصية.', 'متوسط', ['tests']]
+  ],
+  vb: [
+    ['آلة حاسبة', 'Windows Forms يجري جمع/طرح/ضرب/قسمة.', 'سهل', ['winforms']],
+    ['مؤقت', 'Timer ينفّذ مهمة كل ثانية ويحدّث Label.', 'سهل', ['timer']],
+    ['My.Settings', 'احفظ إعدادات المستخدم واعرضها عند التشغيل.', 'متوسط', ['settings']],
+    ['ملفات نصية', 'افتح/احفظ ملف نصي عبر Dialogs.', 'متوسط', ['io']],
+    ['استدعاء API', 'GET إلى API عام وعرض JSON في ListView.', 'متوسط', ['http']],
+    ['Regex Email', 'تحقق من إيميل صالح بـ Regex ورسائل خطأ.', 'متوسط', ['regex']]
+  ]
+};
+
+/* ========= الحالة والحفظ ========= */
+const store = {
+  fav: JSON.parse(localStorage.getItem('fav')||'{}'),
+  done: JSON.parse(localStorage.getItem('done')||'{}'),
+  lang: localStorage.getItem('lang') || 'js',
+  difs: JSON.parse(localStorage.getItem('difs')||'[]'),
+  query: localStorage.getItem('query') || ''
+};
+function save(){
+  localStorage.setItem('fav', JSON.stringify(store.fav));
+  localStorage.setItem('done', JSON.stringify(store.done));
+  localStorage.setItem('lang', store.lang);
+  localStorage.setItem('difs', JSON.stringify(store.difs));
+  localStorage.setItem('query', store.query);
+}
+
+/* ========= عناصر الواجهة ========= */
+const langsEl = document.getElementById('langs');
+const filtersEl = document.getElementById('filters');
+const listEl = document.getElementById('list');
+const qEl = document.getElementById('q');
+const scopeLabel = document.getElementById('scopeLabel');
+
+/* ========= رسم القوائم ========= */
+function renderLangs(){
+  langsEl.innerHTML = LANGS.map(l=>`<button class="lang ${l.id===store.lang?'active':''}" data-lang="${l.id}">${l.name}</button>`).join('');
+  [...langsEl.querySelectorAll('.lang')].forEach(b=>{
+    b.onclick = ()=>{ store.lang=b.dataset.lang; save(); renderAll(); };
+  });
+}
+function renderFilters(){
+  filtersEl.innerHTML = DIFS.map(d=>`<button class="tag ${store.difs.includes(d)?'active':''}" data-d="${d}">${d}</button>`).join('');
+  [...filtersEl.querySelectorAll('.tag')].forEach(b=>{
+    b.onclick = ()=>{
+      const d=b.dataset.d;
+      if (store.difs.includes(d)) store.difs = store.difs.filter(x=>x!==d);
+      else store.difs.push(d);
+      save(); renderList();
+    };
+  });
+}
+
+function compile(langId){
+  const src = CHALLENGES[langId]||[];
+  return src.map((row,idx)=>({ id:`${langId}-${idx+1}`, title:row[0], desc:row[1], dif:row[2], tags:row[3]||[] }));
+}
+
+function matches(item){
+  if (store.difs.length && !store.difs.includes(item.dif)) return false;
+  const q = (store.query||'').trim().toLowerCase();
+  if (!q) return true;
+  return [item.title, item.desc, item.tags.join(' ')].join(' ').toLowerCase().includes(q);
+}
+
+function renderList(source=null, title=null){
+  const lang = store.lang;
+  const items = (source || compile(lang)).filter(matches);
+  scopeLabel.textContent = title || `${LANGS.find(l=>l.id===lang)?.name} — ${items.length} تحدّي`;
+  if (!items.length){
+    listEl.innerHTML = `<div class="empty">لا توجد عناصر مطابقة للبحث/الفلتر.</div>`;
+    renderStats(); return;
+  }
+  const fav = store.fav[lang]||{}, done = store.done[lang]||{};
+  listEl.innerHTML = items.map(it=>{
+    const isFav = !!fav[it.id], isDone = !!done[it.id];
+    return `<div class="item" id="${it.id}">
+      <div class="head">
+        <div class="title">${it.title}</div>
+        <div class="meta">
+          <span class="kbd">${it.dif}</span>
+          ${it.tags.map(t=>`<span class="kbd">#${t}</span>`).join('')}
+          <button class="kbd" data-copy="${encodeURIComponent(it.title+' — '+it.desc)}">📋 نسخ</button>
+          <button class="kbd" data-share="${it.id}">🔗 مشاركة</button>
+          <button class="kbd" data-fav="${it.id}">${isFav?'⭐ مفضلة':'☆ أضِف مفضلة'}</button>
+          <button class="kbd" data-done="${it.id}">${isDone?'✅ مُنجَز':'☐ علّمه منجَز'}</button>
+        </div>
+      </div>
+      <hr class="sep">
+      <div class="muted">${it.desc}</div>
+    </div>`;
+  }).join('');
+
+  // events
+  listEl.querySelectorAll('[data-copy]').forEach(b=>{
+    b.onclick = ()=>{
+      const txt = decodeURIComponent(b.getAttribute('data-copy'));
+      navigator.clipboard?.writeText(txt);
+      b.textContent='✓ تم النسخ'; setTimeout(()=>b.textContent='📋 نسخ',900);
+    };
+  });
+  listEl.querySelectorAll('[data-share]').forEach(b=>{
+    b.onclick = ()=>{
+      const id = b.getAttribute('data-share');
+      location.hash = id;
+      const url = location.href;
+      navigator.clipboard?.writeText(url);
+      b.textContent='✓ نُسِخ الرابط'; setTimeout(()=>b.textContent='🔗 مشاركة',900);
+    };
+  });
+  listEl.querySelectorAll('[data-fav]').forEach(b=>{
+    b.onclick = ()=>{
+      const id=b.getAttribute('data-fav'); store.fav[store.lang]=store.fav[store.lang]||{};
+      store.fav[store.lang][id] = !store.fav[store.lang][id]; save(); renderList(source,title);
+    };
+  });
+  listEl.querySelectorAll('[data-done]').forEach(b=>{
+    b.onclick = ()=>{
+      const id=b.getAttribute('data-done'); store.done[store.lang]=store.done[store.lang]||{};
+      store.done[store.lang][id] = !store.done[store.lang][id]; save(); renderList(source,title);
+    };
+  });
+
+  renderStats();
+}
+
+function renderStats(){
+  const lang = store.lang;
+  const total = compile(lang).length;
+  const fav = Object.keys(store.fav[lang]||{}).filter(k=>store.fav[lang][k]).length;
+  const done = Object.keys(store.done[lang]||{}).filter(k=>store.done[lang][k]).length;
+  document.getElementById('statAll').textContent = `${total} إجمالي`;
+  document.getElementById('statFav').textContent = `${fav} مفضلة`;
+  document.getElementById('statDone').textContent = `${done} منجَز`;
+}
+
+function dailyChallenge(){
+  const lang = store.lang;
+  const items = compile(lang);
+  const seed = new Date().toISOString().slice(0,10).replace(/-/g,'') + lang;
+  let h=0; for (let i=0;i<seed.length;i++) h=(h*31 + seed.charCodeAt(i))>>>0;
+  const it = items[h % items.length];
+  renderList([it], `📅 تحدّي اليوم — ${LANGS.find(l=>l.id===lang).name}`);
+  location.hash = it.id;
+}
+
+function randomChallenge(){
+  const lang = store.lang;
+  const pool = compile(lang).filter(matches);
+  if (!pool.length){ renderList([], '—'); return; }
+  const it = pool[Math.floor(Math.random()*pool.length)];
+  renderList([it], `🎲 عشوائي — ${LANGS.find(l=>l.id===lang).name}`);
+  location.hash = it.id;
+}
+
+function showFav(){ 
+  const fav = store.fav[store.lang]||{};
+  const items = compile(store.lang).filter(x=>fav[x.id]);
+  renderList(items, `⭐ المفضلة — ${LANGS.find(l=>l.id===store.lang).name}`);
+}
+function showDone(){
+  const done = store.done[store.lang]||{};
+  const items = compile(store.lang).filter(x=>done[x.id]);
+  renderList(items, `✅ المنجَز — ${LANGS.find(l=>l.id===store.lang).name}`);
+}
+
+function handleHash(){
+  const h = location.hash.replace('#','');
+  if (!h) return;
+  const [lang] = h.split('-');
+  if (LANGS.some(l=>l.id===lang)) store.lang=lang;
+  const coll = compile(store.lang);
+  const it = coll.find(x=>x.id===h);
+  if (it) renderList([it], `🔗 رابط مباشر — ${LANGS.find(l=>l.id===store.lang).name}`);
+  renderLangs();
+}
+
+/* ========= تهيئة ========= */
+function renderAll(){
+  renderLangs();
+  renderFilters();
+  qEl.value = store.query;
+  renderList();
+}
+renderAll();
+
+// بحث فوري
+qEl.addEventListener('input', ()=>{
+  store.query = qEl.value; save(); renderList();
+});
+
+// أزرار الأدوات
+document.getElementById('rand').onclick = randomChallenge;
+document.getElementById('daily').onclick = dailyChallenge;
+document.getElementById('showFav').onclick = showFav;
+document.getElementById('showDone').onclick = showDone;
+document.getElementById('showAll').onclick = ()=> renderList();
+
+// فتح برابط مباشر
+window.addEventListener('hashchange', handleHash);
+handleHash();
+</script>
+</body></html>
